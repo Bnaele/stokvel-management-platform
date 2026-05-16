@@ -8,6 +8,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Card } from "@/components/ui/Card";
 import { ComplianceReportData } from "@/services/analytics.service";
+import { buildReportPDF, downloadPDF, PDFColumn } from "@/lib/utils/pdf";
+import { isoDate } from "@/lib/utils/download";
+
+interface MemberRow {
+  memberName: string;
+  overallCompliance: number;
+}
 
 export default function ContributionCompliancePage() {
   
@@ -52,6 +59,35 @@ export default function ContributionCompliancePage() {
   }, [selectedGroupId]);
 
   const selectedGroup = allGroups.find((g) => g.id === selectedGroupId);
+  const groupLabel =
+    selectedGroup?.group_name ?? selectedGroup?.name ?? selectedGroupId;
+
+  const exportPDF = () => {
+    if (!report || !selectedGroupId) return;
+    const columns: PDFColumn<MemberRow>[] = [
+      { header: "Member", accessor: (r) => r.memberName },
+      {
+        header: "Overall Compliance",
+        accessor: (r) => `${r.overallCompliance}%`,
+      },
+    ];
+    const rows: MemberRow[] = report.members.map((m) => ({
+      memberName: m.memberName,
+      overallCompliance: m.overallCompliance,
+    }));
+
+    const doc = buildReportPDF<MemberRow>({
+      title: "Contribution Compliance Report",
+      subtitle: `Group: ${groupLabel}`,
+      columns,
+      rows,
+      emptyMessage: "No contribution data available for this group.",
+    });
+    downloadPDF(
+      `contribution-compliance-${selectedGroupId}-${isoDate()}.pdf`,
+      doc
+    );
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -66,25 +102,35 @@ export default function ContributionCompliancePage() {
             </p>
           </div>
 
-          {/* Group selector */}
-          {allGroups.length > 0 && (
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                Group
-              </label>
-              <select
-                value={selectedGroupId}
-                onChange={(e) => setSelectedGroupId(e.target.value)}
-                className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                {allGroups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.group_name ?? g.name ?? g.id}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Group selector */}
+            {allGroups.length > 0 && (
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                  Group
+                </label>
+                <select
+                  value={selectedGroupId}
+                  onChange={(e) => setSelectedGroupId(e.target.value)}
+                  className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  {allGroups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.group_name ?? g.name ?? g.id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={exportPDF}
+              disabled={!report?.hasData}
+              className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-semibold whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Export PDF
+            </button>
+          </div>
         </div>
       </div>
 
