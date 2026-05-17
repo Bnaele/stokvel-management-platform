@@ -158,15 +158,28 @@ export default function Header({
                               {notif.message}
                             </p>
                             <p className="text-xs text-gray-400 mt-1">
-                              {notif.createdAt?.seconds
-                                ? new Date(notif.createdAt.seconds * 1000).toLocaleString("en-ZA", {
-                                    day: "numeric",
-                                    month: "short",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })
-                                : "Just now"}
-                            </p>
+  {(() => {
+    const ts = notif.createdAt;
+    let date: Date | null = null;
+    if (typeof ts !== "string" && ts?.seconds) {
+      date = new Date(ts.seconds * 1000);
+    } else if (typeof ts !== "string" && ts?._seconds) {
+      date = new Date(ts._seconds * 1000);
+    } else if (typeof ts !== "string" && ts?.toDate) {
+      date = ts.toDate();
+    } else if (typeof ts === "string") {
+      date = new Date(ts);
+    }
+    return date && !isNaN(date.getTime())
+      ? date.toLocaleString("en-ZA", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "Just now";
+  })()}
+</p>
                           </div>
                         </div>
                       </div>

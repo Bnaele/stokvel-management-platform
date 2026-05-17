@@ -44,13 +44,12 @@ function buildChartData(
 }
 
 function formatPeriod(value: string): string {
+  if (!value || !value.includes("-")) return "";
   const [year, month] = value.split("-");
-  return new Date(Number(year), Number(month) - 1).toLocaleString("default", {
-    month: "short",
-    year: "numeric",
-  });
+  const date = new Date(Number(year), Number(month) - 1);
+  if (isNaN(date.getTime())) return "";
+  return date.toLocaleString("default", { month: "short", year: "numeric" });
 }
-
 // Custom tooltip styled to match the app
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;

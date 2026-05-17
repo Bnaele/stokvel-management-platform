@@ -11,7 +11,7 @@ export interface Notification {
   meetingId: string;
   groupId: string;
   read: boolean;
-  createdAt: { seconds: number };
+  createdAt: { seconds?: number; _seconds?: number; toDate?: () => Date } | string;
 }
 
 export function useNotifications() {
