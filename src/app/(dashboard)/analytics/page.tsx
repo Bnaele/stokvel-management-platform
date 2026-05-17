@@ -70,17 +70,21 @@ export default function AnalyticsPage() {
   }, [selectedGroupId, activeTab]);
 
   const fetchCompliance = async () => {
-    setComplianceLoading(true);
-    try {
-      const res = await fetch(`/api/analytics/contribution-compliance?groupId=${selectedGroupId}`);
-      const data = await res.json();
-      setComplianceData(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setComplianceLoading(false);
+  setComplianceLoading(true);
+  try {
+    const res = await fetch(`/api/analytics/contribution-compliance?groupId=${selectedGroupId}`);
+    if (!res.ok) {
+      console.error("[compliance] HTTP error:", res.status, await res.text());
+      return;
     }
-  };
+    const data = await res.json();
+    setComplianceData(data);
+  } catch (err) {
+    console.error("[compliance] fetch error:", err);
+  } finally {
+    setComplianceLoading(false);
+  }
+};
 
   const fetchSavings = async () => {
     setSavingsLoading(true);
