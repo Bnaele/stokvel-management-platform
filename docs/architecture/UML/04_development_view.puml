@@ -1,105 +1,56 @@
-@startuml DV_DevelopmentView
-title Development View — Component & Package Structure
+@startuml Stokkings_Complete_Development_View
+title Development View - Structural Package Map
 
-skinparam packageStyle rectangle
-skinparam componentStyle rectangle
+package "stokkings-core (GitHub Architecture)" {
 
-package "Frontend (Next.js / React)" {
-  [Auth Pages\n(sign-in, sign-up)] as AuthUI
-  [Dashboard]                       as DashUI
-  [Group Management UI]             as GroupUI
-  [Contributions UI]                as ContribUI
-  [Meetings UI]                     as MeetUI
-  [Analytics UI\n(Recharts)]        as AnalyticsUI
-  [Profile UI]                      as ProfileUI
+    package "prisma" {
+        [schema.prisma] as Schema_Prisma
+    }
+
+    package "src/components (Reusable Elements)" {
+        [NotificationBell.tsx] as UI_Bell
+        [RatesBanner.tsx] as UI_Banner
+        [ProjectionChart.tsx] as UI_Chart
+        [ProfileDropdown.tsx] as UI_Drop
+    }
+
+    package "src/pages (Application Layout Routes)" {
+        [index.tsx (Welcome Portal)] as Page_Home
+        [_middleware.ts (Role Authenticator)] as Page_Mid
+        package "dashboard" {
+            [index.tsx (Main Dash)] as Page_Dash
+            [analytics.tsx (Reports Page)] as Page_Analyse
+            [members.tsx (Admin Management)] as Page_Members
+        }
+        package "invite" {
+            [[token].tsx (Registration Link)] as Page_Tokens
+        }
+    }
+
+    package "src/pages/api (Backend Webhooks & Routes)" {
+        [auth.ts] as API_Auth
+        [contributions.ts] as API_Contribs
+        [groups.ts] as API_Groups
+        [meetings.ts] as API_Meets
+        [rates.ts] as API_Rates
+        [exports.ts] as API_Exports
+    }
+
+    package "src/services (Logical Compute Systems)" {
+        [sarb-fetcher.ts] as Engine_SARB
+        [interest-calculator.ts] as Engine_Interest
+        [csv-pdf-builder.ts] as Engine_Docs
+    }
 }
 
-package "API Routes (Next.js /api)" {
-  [auth router]                      as AuthAPI
-  [groups router]                    as GroupAPI
-  [invitations router\n(USSD)]       as InviteAPI
-  [contributions router]             as ContribAPI
-  [payments router\n(Stripe webhook)] as PayAPI
-  [meetings router]                  as MeetAPI
-  [analytics router]                 as AnalyticsAPI
-  [rates router\n(SARB)]             as RatesAPI
-  [ussd callback router]             as UssdAPI
-}
-
-package "Service Layer" {
-  [AuthService]                as AuthSvc
-  [GroupService]               as GroupSvc
-  [InvitationService\n(USSD)]  as InvSvc
-  [ContributionService]        as ContribSvc
-  [PaymentService\n(Stripe)]   as PaySvc
-  [MeetingService]             as MeetSvc
-  [AnalyticsService]           as AnalSvc
-  [RateService\n(SARB+cache)]  as RateSvc
-  [ProjectionService]          as ProjSvc
-  [NotificationService]        as NotifSvc
-}
-
-package "Repository Layer" {
-  [UserRepository]         as UserRepo
-  [GroupRepository]        as GroupRepo
-  [ContributionRepository] as ContribRepo
-  [PaymentRepository]      as PayRepo
-  [MeetingRepository]      as MeetRepo
-  [AnalyticsRepository]    as AnalRepo
-}
-
-package "External Services" {
-  [Firebase Auth]              as FBAuth
-  [Firebase Firestore]         as FBStore
-  [Stripe API]                 as StripeExt
-  [Africa's Talking\nUSSD API] as ATExt
-  [SARB API]                   as SARBExt
-}
-
-' UI to API
-AuthUI     --> AuthAPI
-GroupUI    --> GroupAPI
-GroupUI    --> InviteAPI
-ContribUI  --> ContribAPI
-ContribUI  --> PayAPI
-MeetUI     --> MeetAPI
-AnalyticsUI --> AnalyticsAPI
-DashUI     --> RatesAPI
-ProfileUI  --> AuthAPI
-
-' API to Services
-AuthAPI     --> AuthSvc
-GroupAPI    --> GroupSvc
-InviteAPI   --> InvSvc
-ContribAPI  --> ContribSvc
-PayAPI      --> PaySvc
-MeetAPI     --> MeetSvc
-AnalyticsAPI --> AnalSvc
-RatesAPI    --> RateSvc
-UssdAPI     --> InvSvc
-
-' Services to Repositories
-GroupSvc   --> GroupRepo
-InvSvc     --> GroupRepo
-ContribSvc --> ContribRepo
-PaySvc     --> PayRepo
-MeetSvc    --> MeetRepo
-AnalSvc    --> AnalRepo
-ProjSvc    --> ContribRepo
-RateSvc    --> UserRepo
-
-' Repositories to Firebase
-UserRepo   --> FBStore
-GroupRepo  --> FBStore
-ContribRepo --> FBStore
-PayRepo    --> FBStore
-MeetRepo   --> FBStore
-AnalRepo   --> FBStore
-
-' Services to External
-AuthSvc --> FBAuth
-PaySvc  --> StripeExt
-InvSvc  --> ATExt
-RateSvc --> SARBExt
+' Inter-dependencies Structural Analysis
+Page_Mid ..> API_Auth : Validates Session Context
+Page_Dash ..> UI_Bell : Embeds Notification Icon
+Page_Dash ..> UI_Banner : Mounts Live Rate Display
+Page_Analyse ..> UI_Chart : Renders Recharts Visuals
+UI_Chart ..> Engine_Interest : Requests Savings Computations
+API_Rates ..> Engine_SARB : Invokes SARB Endpoint Script
+API_Exports ..> Engine_Docs : Triggers Document Assembly
+Engine_SARB ..> Schema_Prisma : Updates Local Database Cache
 
 @enduml

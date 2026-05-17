@@ -1,44 +1,67 @@
-@startuml PhV_PhysicalView
-title Physical View — Deployment Architecture
+@startuml
+title Physical View - Azure + Firebase Deployment
 
-skinparam nodeStyle rectangle
+node "Client Device" {
 
-node "User Device\n(Browser / Mobile)" as Client {
-  artifact "Next.js SPA\n(React)" as SPA
+  [Browser]
+
 }
 
-node "Vercel\n(CDN + Edge)" as Vercel {
-  artifact "Next.js Server\n(SSR + API Routes)" as SSR
-  artifact "Static Assets\n(CSS, JS, Images)"   as Assets
+cloud "Microsoft Azure" {
+
+  node "Azure App Service" {
+
+    [Next.js Frontend]
+    [Next.js API Routes]
+
+  }
+
+  node "Azure Functions" {
+
+    [Background Workers]
+    [Report Generator]
+
+  }
+
+  node "Azure Storage" {
+
+    [PDF Reports]
+    [CSV Exports]
+
+  }
+
 }
 
-node "Firebase Platform\n(Google Cloud)" as Firebase {
-  artifact "Firebase Auth\n(OAuth / JWT)"    as FBAuthNode
-  artifact "Firestore\n(NoSQL Database)"     as FSNode
-  artifact "Firebase Storage\n(optional)"    as FStorageNode
+cloud "Firebase Platform" {
+
+  [Firebase Authentication]
+  database "Cloud Firestore"
+  [Firebase Cloud Messaging]
+
 }
 
-node "Stripe\n(PCI-DSS Cloud)" as StripeNode {
-  artifact "Checkout Sessions API" as StripeCheckout
-  artifact "Webhook Endpoint"      as StripeWebhook
+cloud "External APIs" {
+
+  [Yoco API]
+  [SARB API]
+  [SendGrid API]
+
 }
 
-node "Africa's Talking\n(USSD Gateway)" as ATNode {
-  artifact "USSD Session Manager" as USSDMgr
-  artifact "USSD Callback HTTPS"  as USSDCb
-}
+[Browser] --> [Next.js Frontend]
 
-node "SARB\n(External API)" as SARBNode {
-  artifact "CurrentMarketRates\nEndpoint" as SARBEndpoint
-}
+[Next.js Frontend] --> [Firebase Authentication]
 
-' Connections
-Client        --> Vercel      : HTTPS
-Vercel        --> Firebase    : Firebase Admin SDK\n(server-side)
-Vercel        --> StripeNode  : Stripe SDK (HTTPS)
-Vercel        --> ATNode      : Africa's Talking SDK\n(HTTPS)
-Vercel        --> SARBNode    : REST (HTTPS)
-StripeWebhook --> Vercel      : POST /api/payments/webhook
-USSDCb        --> Vercel      : POST /api/ussd/callback
+[Next.js API Routes] --> "Cloud Firestore"
+
+[Next.js API Routes] --> [Yoco API]
+
+[Next.js API Routes] --> [SARB API]
+
+[Background Workers] --> [SendGrid API]
+
+[Next.js API Routes] --> [PDF Reports]
+
+[Next.js API Routes] --> [CSV Exports]
 
 @enduml

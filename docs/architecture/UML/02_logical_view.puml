@@ -1,128 +1,70 @@
-@startuml LV_LogicalView
-title Logical View — Domain Model
+@startuml
+title Logical View - Stokkings Platform
 
-skinparam classAttributeIconSize 0
+skinparam componentStyle rectangle
+skinparam shadowing false
 
-class User {
-  +uid: String
-  +name: String
-  +surname: String
-  +email: String
-  +phone: String
-  +role: Role
-  +createdAt: Timestamp
+package "Frontend" {
+
+  [Next.js Web App]
+  [Dashboard UI]
+  [Analytics UI]
+  [Contribution UI]
+  [Meeting UI]
+  [Notification UI]
+
 }
 
-enum Role {
-  MEMBER
-  TREASURER
-  ADMIN
+package "Backend Services" {
+
+  [Authentication Service]
+  [Group Management Service]
+  [Contribution Service]
+  [Payment Service]
+  [Analytics Service]
+  [Meeting Service]
+  [Notification Service]
+  [Reporting Service]
+
 }
 
-class Group {
-  +id: String
-  +name: String
-  +contributionAmount: Number
-  +payoutOrder: String[]
-  +meetingFrequency: Frequency
-  +createdBy: String
-  +createdAt: Timestamp
+package "Firebase Platform" {
+
+  database "Cloud Firestore"
+  [Firebase Authentication]
+  [Firebase Cloud Functions]
+  [Firebase Cloud Messaging]
+
 }
 
-class Invitation {
-  +id: String
-  +groupId: String
-  +phoneNumber: String
-  +ussdCode: String
-  +status: InviteStatus
-  +expiresAt: Timestamp
-  +createdAt: Timestamp
+package "External Services" {
+
+  [Yoco API]
+  [SARB API]
+  [SendGrid API]
+
 }
 
-enum InviteStatus {
-  PENDING
-  ACCEPTED
-  EXPIRED
-}
+[Next.js Web App] --> [Authentication Service]
+[Next.js Web App] --> [Group Management Service]
+[Next.js Web App] --> [Contribution Service]
+[Next.js Web App] --> [Analytics Service]
+[Next.js Web App] --> [Meeting Service]
 
-class Contribution {
-  +id: String
-  +groupId: String
-  +memberId: String
-  +amount: Number
-  +dueDate: Date
-  +status: ContribStatus
-  +confirmedBy: String
-  +confirmedAt: Timestamp
-  +stripePaymentId: String
-}
+[Authentication Service] --> [Firebase Authentication]
 
-enum ContribStatus {
-  PENDING
-  CONFIRMED
-  MISSED
-}
+[Group Management Service] --> "Cloud Firestore"
+[Contribution Service] --> "Cloud Firestore"
+[Meeting Service] --> "Cloud Firestore"
+[Analytics Service] --> "Cloud Firestore"
+[Notification Service] --> "Cloud Firestore"
+[Reporting Service] --> "Cloud Firestore"
 
-class Payment {
-  +id: String
-  +contributionId: String
-  +stripeSessionId: String
-  +amount: Number
-  +currency: String
-  +status: PaymentStatus
-  +createdAt: Timestamp
-}
+[Payment Service] --> [Yoco API]
 
-enum PaymentStatus {
-  INITIATED
-  SUCCEEDED
-  FAILED
-  CANCELLED
-}
+[Analytics Service] --> [SARB API]
 
-class Meeting {
-  +id: String
-  +groupId: String
-  +scheduledAt: Timestamp
-  +agenda: String
-  +minutes: String
-  +createdBy: String
-}
-
-class InterestRate {
-  +id: String
-  +repoRate: Number
-  +primeLendingRate: Number
-  +fetchedAt: Timestamp
-  +source: String
-}
-
-class Payout {
-  +id: String
-  +groupId: String
-  +memberId: String
-  +amount: Number
-  +payoutDate: Date
-  +status: PayoutStatus
-}
-
-enum PayoutStatus {
-  PROJECTED
-  COMPLETED
-}
-
-' Relationships
-User         "1"    --  "0..*" Group        : administers >
-Group        "1"    *-- "0..*" Invitation   : has >
-Group        "1"    *-- "0..*" Contribution : tracks >
-Group        "1"    *-- "0..*" Meeting      : schedules >
-Group        "1"    *-- "0..*" Payout       : distributes >
-Contribution "1"    *-- "0..1" Payment      : paid via >
-User         "1"    --  "0..*" Contribution : makes >
-User         *-- Role
-Invitation   *-- InviteStatus
-Contribution *-- ContribStatus
-Payment      *-- PaymentStatus
-Payout       *-- PayoutStatus
+[Notification Service] --> [Firebase Cloud Messaging]
+[Notification Service] --> [SendGrid API]
 
 @enduml
