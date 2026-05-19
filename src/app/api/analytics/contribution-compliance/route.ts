@@ -47,9 +47,16 @@ export async function GET(request: Request) {
       const memberId: string = d.userId ?? doc.id;
       const memberName: string = userNames[memberId] ?? "Unknown";
       // contributionDate is an ISO string e.g. "2026-05-09T18:52:01.664Z"
-      const raw = d.contributionDate
-        ? new Date(d.contributionDate)
-        : d.timestamp?.toDate?.() ?? new Date();
+      let raw: Date;
+if (d.contributionDate && typeof d.contributionDate === "string") {
+  raw = new Date(d.contributionDate);
+} else if (d.contributionDate?.toDate) {
+  raw = d.contributionDate.toDate();
+} else if (d.timestamp?.toDate) {
+  raw = d.timestamp.toDate();
+} else {
+  raw = new Date();
+}
       const y = raw.getFullYear();
       const m = String(raw.getMonth() + 1).padStart(2, "0");
       const period = `${y}-${m}`;

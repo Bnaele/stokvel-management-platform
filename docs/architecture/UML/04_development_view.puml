@@ -1,0 +1,56 @@
+@startuml Stokkings_Complete_Development_View
+title Development View - Structural Package Map
+
+package "stokkings-core (GitHub Architecture)" {
+
+    package "prisma" {
+        [schema.prisma] as Schema_Prisma
+    }
+
+    package "src/components (Reusable Elements)" {
+        [NotificationBell.tsx] as UI_Bell
+        [RatesBanner.tsx] as UI_Banner
+        [ProjectionChart.tsx] as UI_Chart
+        [ProfileDropdown.tsx] as UI_Drop
+    }
+
+    package "src/pages (Application Layout Routes)" {
+        [index.tsx (Welcome Portal)] as Page_Home
+        [_middleware.ts (Role Authenticator)] as Page_Mid
+        package "dashboard" {
+            [index.tsx (Main Dash)] as Page_Dash
+            [analytics.tsx (Reports Page)] as Page_Analyse
+            [members.tsx (Admin Management)] as Page_Members
+        }
+        package "invite" {
+            [[token].tsx (Registration Link)] as Page_Tokens
+        }
+    }
+
+    package "src/pages/api (Backend Webhooks & Routes)" {
+        [auth.ts] as API_Auth
+        [contributions.ts] as API_Contribs
+        [groups.ts] as API_Groups
+        [meetings.ts] as API_Meets
+        [rates.ts] as API_Rates
+        [exports.ts] as API_Exports
+    }
+
+    package "src/services (Logical Compute Systems)" {
+        [sarb-fetcher.ts] as Engine_SARB
+        [interest-calculator.ts] as Engine_Interest
+        [csv-pdf-builder.ts] as Engine_Docs
+    }
+}
+
+' Inter-dependencies Structural Analysis
+Page_Mid ..> API_Auth : Validates Session Context
+Page_Dash ..> UI_Bell : Embeds Notification Icon
+Page_Dash ..> UI_Banner : Mounts Live Rate Display
+Page_Analyse ..> UI_Chart : Renders Recharts Visuals
+UI_Chart ..> Engine_Interest : Requests Savings Computations
+API_Rates ..> Engine_SARB : Invokes SARB Endpoint Script
+API_Exports ..> Engine_Docs : Triggers Document Assembly
+Engine_SARB ..> Schema_Prisma : Updates Local Database Cache
+
+@enduml
