@@ -1,0 +1,67 @@
+@startuml
+title Physical View - Azure + Firebase Deployment
+
+node "Client Device" {
+
+  [Browser]
+
+}
+
+cloud "Microsoft Azure" {
+
+  node "Azure App Service" {
+
+    [Next.js Frontend]
+    [Next.js API Routes]
+
+  }
+
+  node "Azure Functions" {
+
+    [Background Workers]
+    [Report Generator]
+
+  }
+
+  node "Azure Storage" {
+
+    [PDF Reports]
+    [CSV Exports]
+
+  }
+
+}
+
+cloud "Firebase Platform" {
+
+  [Firebase Authentication]
+  database "Cloud Firestore"
+  [Firebase Cloud Messaging]
+
+}
+
+cloud "External APIs" {
+
+  [Yoco API]
+  [SARB API]
+  [SendGrid API]
+
+}
+
+[Browser] --> [Next.js Frontend]
+
+[Next.js Frontend] --> [Firebase Authentication]
+
+[Next.js API Routes] --> "Cloud Firestore"
+
+[Next.js API Routes] --> [Yoco API]
+
+[Next.js API Routes] --> [SARB API]
+
+[Background Workers] --> [SendGrid API]
+
+[Next.js API Routes] --> [PDF Reports]
+
+[Next.js API Routes] --> [CSV Exports]
+
+@enduml

@@ -1,0 +1,70 @@
+@startuml
+title Logical View - Stokkings Platform
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "Frontend" {
+
+  [Next.js Web App]
+  [Dashboard UI]
+  [Analytics UI]
+  [Contribution UI]
+  [Meeting UI]
+  [Notification UI]
+
+}
+
+package "Backend Services" {
+
+  [Authentication Service]
+  [Group Management Service]
+  [Contribution Service]
+  [Payment Service]
+  [Analytics Service]
+  [Meeting Service]
+  [Notification Service]
+  [Reporting Service]
+
+}
+
+package "Firebase Platform" {
+
+  database "Cloud Firestore"
+  [Firebase Authentication]
+  [Firebase Cloud Functions]
+  [Firebase Cloud Messaging]
+
+}
+
+package "External Services" {
+
+  [Yoco API]
+  [SARB API]
+  [SendGrid API]
+
+}
+
+[Next.js Web App] --> [Authentication Service]
+[Next.js Web App] --> [Group Management Service]
+[Next.js Web App] --> [Contribution Service]
+[Next.js Web App] --> [Analytics Service]
+[Next.js Web App] --> [Meeting Service]
+
+[Authentication Service] --> [Firebase Authentication]
+
+[Group Management Service] --> "Cloud Firestore"
+[Contribution Service] --> "Cloud Firestore"
+[Meeting Service] --> "Cloud Firestore"
+[Analytics Service] --> "Cloud Firestore"
+[Notification Service] --> "Cloud Firestore"
+[Reporting Service] --> "Cloud Firestore"
+
+[Payment Service] --> [Yoco API]
+
+[Analytics Service] --> [SARB API]
+
+[Notification Service] --> [Firebase Cloud Messaging]
+[Notification Service] --> [SendGrid API]
+
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+title Scenario View - Main Use Cases
+
+left to right direction
+
+actor Member
+actor Admin
+actor Treasurer
+
+rectangle "Stokkings Platform" {
+
+  usecase "Sign In with Firebase" as UC1
+  usecase "Create Group" as UC2
+  usecase "Invite Members" as UC3
+  usecase "View Contributions" as UC4
+  usecase "Make Online Payment" as UC5
+  usecase "Schedule Meeting" as UC6
+  usecase "Generate Reports" as UC7
+  usecase "Export PDF/CSV" as UC8
+  usecase "Manage Members" as UC9
+  usecase "View Analytics" as UC10
+  usecase "Record Meeting Minutes" as UC11
+  usecase "Receive Notifications" as UC12
+
+}
+
+Member --> UC1
+Member --> UC4
+Member --> UC5
+Member --> UC12
+
+Treasurer --> UC6
+Treasurer --> UC11
+
+Admin --> UC2
+Admin --> UC3
+Admin --> UC7
+Admin --> UC8
+Admin --> UC9
+Admin --> UC10
+
+@enduml
