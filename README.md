@@ -29,9 +29,9 @@ Manage contributions, payouts, and meetings for South African stokvels in one pl
 
 <!-- TODO: drop PNGs into docs/screenshots/ and update these paths -->
 
-| Dashboard | Contributions | Payouts |
+| Dashboard | Contributions | Projections |
 | --- | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Contributions](docs/screenshots/contributions.png) | ![Payouts](docs/screenshots/payouts.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Contributions](docs/screenshots/contributions.png) | ![Projections](docs/screenshots/projections.png) |
 
 ---
 
