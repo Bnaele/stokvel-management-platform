@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stokkings - Sprint Burndown Charts</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: #f1f5f9;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            color: #475569;
+            margin-bottom: 2rem;
+            border-left: 4px solid #10b981;
+            padding-left: 1rem;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+        }
+        .chart-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+        }
+        .chart-card h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.25rem;
+        }
+        .sprint-dates {
+            color: #64748b;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .stats {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.875rem;
+        }
+        .stat {
+            flex: 1;
+            text-align: center;
+        }
+        .stat-label {
+            color: #64748b;
+            font-weight: 500;
+        }
+        .stat-value {
+            font-weight: 800;
+            color: #0f172a;
+            font-size: 1.125rem;
+        }
+        canvas {
+            max-height: 300px;
+        }
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.75rem;
+        }
+        @media (max-width: 1100px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Stokkings - Sprint Burndown Charts</h1>
+        <div class="subtitle">Remaining story points over time • All 4 sprints completed</div>
+
+        <div class="charts-grid">
+            <!-- Sprint 1 Chart -->
+            <div class="chart-card">
+                <h2>Sprint 1</h2>
+                <div class="sprint-dates">14 April 2026 - 20 April 2026</div>
+                <canvas id="sprint1Chart"></canvas>
+                <div class="stats">
+                    <div class="stat"><span class="stat-label">Start</span><div class="stat-value">26 pts</div></div>
+                    <div class="stat"><span class="stat-label">End</span><div class="stat-value">0 pts</div></div>
+                    <div class="stat"><span class="stat-label">Velocity</span><div class="stat-value">26 pts</div></div>
+                </div>
+            </div>
+
+            <!-- Sprint 2 Chart -->
+            <div class="chart-card">
+                <h2>Sprint 2</h2>
+                <div class="sprint-dates">23 April 2026 - 30 April 2026</div>
+                <canvas id="sprint2Chart"></canvas>
+                <div class="stats">
+                    <div class="stat"><span class="stat-label">Start</span><div class="stat-value">31 pts</div></div>
+                    <div class="stat"><span class="stat-label">End</span><div class="stat-value">0 pts</div></div>
+                    <div class="stat"><span class="stat-label">Velocity</span><div class="stat-value">31 pts</div></div>
+                </div>
+            </div>
+
+            <!-- Sprint 3 Chart -->
+            <div class="chart-card">
+                <h2>Sprint 3</h2>
+                <div class="sprint-dates">5 May 2026 - 12 May 2026</div>
+                <canvas id="sprint3Chart"></canvas>
+                <div class="stats">
+                    <div class="stat"><span class="stat-label">Start</span><div class="stat-value">39 pts</div></div>
+                    <div class="stat"><span class="stat-label">End</span><div class="stat-value">0 pts</div></div>
+                    <div class="stat"><span class="stat-label">Velocity</span><div class="stat-value">39 pts</div></div>
+                </div>
+            </div>
+
+            <!-- Sprint 4 Chart -->
+            <div class="chart-card">
+                <h2>Sprint 4</h2>
+                <div class="sprint-dates">14 May 2026 - 19 May 2026</div>
+                <canvas id="sprint4Chart"></canvas>
+                <div class="stats">
+                    <div class="stat"><span class="stat-label">Start</span><div class="stat-value">31 pts</div></div>
+                    <div class="stat"><span class="stat-label">End</span><div class="stat-value">0 pts</div></div>
+                    <div class="stat"><span class="stat-label">Velocity</span><div class="stat-value">31 pts</div></div>
+                </div>
+            </div>
+        </div>
+        <footer>
+            ✅ All sprints completed by 19 May 2026 • Total story points: 127
+        </footer>
+    </div>
+
+    <script>
+        // Sprint 1: 14-20 April (5 days)
+        const sprint1Days = ['14 Apr', '15 Apr', '16 Apr', '17 Apr', '20 Apr'];
+        const sprint1Remaining = [26, 22, 18, 10, 0];
+
+        // Sprint 2: 23-30 April (5 days, skip weekend)
+        const sprint2Days = ['23 Apr', '24 Apr', '27 Apr', '28 Apr', '30 Apr'];
+        const sprint2Remaining = [31, 26, 18, 10, 0];
+
+        // Sprint 3: 5-12 May (6 days)
+        const sprint3Days = ['5 May', '6 May', '7 May', '8 May', '11 May', '12 May'];
+        const sprint3Remaining = [39, 31, 23, 15, 7, 0];
+
+        // Sprint 4: 14-19 May (6 days)
+        const sprint4Days = ['14 May', '15 May', '16 May', '17 May', '18 May', '19 May'];
+        const sprint4Remaining = [31, 24, 16, 13, 8, 0];
+
+        function createChart(ctx, labels, data, color) {
+            return new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Remaining Story Points',
+                        data: data,
+                        borderColor: color,
+                        backgroundColor: color + '20',
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: color,
+                        pointBorderColor: 'white',
+                        pointBorderWidth: 2,
+                        fill: true,
+                        tension: 0.2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: { size: 12, weight: 'bold' }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Remaining: ${context.raw} points`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Story Points Remaining',
+                                font: { weight: 'bold', size: 12 }
+                            },
+                            min: 0,
+                            max: function(context) {
+                                const max = Math.max(...context.chart.data.datasets[0].data);
+                                return Math.ceil(max / 10) * 10;
+                            },
+                            grid: { color: '#e2e8f0' }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Sprint Day',
+                                font: { weight: 'bold', size: 12 }
+                            },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create all 4 charts
+        const sprint1Ctx = document.getElementById('sprint1Chart').getContext('2d');
+        const sprint2Ctx = document.getElementById('sprint2Chart').getContext('2d');
+        const sprint3Ctx = document.getElementById('sprint3Chart').getContext('2d');
+        const sprint4Ctx = document.getElementById('sprint4Chart').getContext('2d');
+
+        createChart(sprint1Ctx, sprint1Days, sprint1Remaining, '#10b981');
+        createChart(sprint2Ctx, sprint2Days, sprint2Remaining, '#3b82f6');
+        createChart(sprint3Ctx, sprint3Days, sprint3Remaining, '#f59e0b');
+        createChart(sprint4Ctx, sprint4Days, sprint4Remaining, '#8b5cf6');
+    </script>
+</body>
+</html>
