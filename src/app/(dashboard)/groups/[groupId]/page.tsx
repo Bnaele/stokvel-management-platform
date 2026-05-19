@@ -18,6 +18,7 @@ import Link from "next/link";
 import ContributionForm from "@/components/forms/ContributionForm";
 import { toCSV } from "@/lib/utils/csv";
 import { downloadCSV, isoDate } from "@/lib/utils/download";
+import { buildReportPDF, downloadPDF, PDFColumn } from "@/lib/utils/pdf";
 
 interface Member {
   id: string;
@@ -222,6 +223,74 @@ export default function GroupDashboardPage() {
     setExportMenuOpen(false);
   };
 
+  interface SummaryRow {
+    label: string;
+    value: string;
+  }
+
+  const exportSummaryPDF = () => {
+    const summaryRows: SummaryRow[] = [
+      { label: "Group Name", value: groupName },
+      { label: "Group ID", value: String(groupId ?? "") },
+      { label: "Members", value: String(members.length) },
+      {
+        label: "Contribution / Cycle (ZAR)",
+        value: contributionAmount != null ? ZAR.format(contributionAmount) : "—",
+      },
+      { label: "Total Contributed (ZAR)", value: ZAR.format(contributions.total) },
+      { label: "Payment Count", value: String(contributions.count) },
+      {
+        label: "Expected / Cycle (ZAR)",
+        value: expectedTotalPerCycle != null ? ZAR.format(expectedTotalPerCycle) : "—",
+      },
+      { label: "Payout Frequency", value: group?.payout_frequency ?? "—" },
+      { label: "Payout Order", value: group?.payout_order ?? "—" },
+      {
+        label: "Avg / Member (ZAR)",
+        value: avgPerMember != null ? ZAR.format(avgPerMember) : "—",
+      },
+      { label: "Created By", value: group?.created_by_name ?? "—" },
+      { label: "Created At", value: toIsoDate(group?.created_at) || "—" },
+    ];
+    const columns: PDFColumn<SummaryRow>[] = [
+      { header: "Metric", accessor: (r) => r.label },
+      { header: "Value", accessor: (r) => r.value },
+    ];
+    const doc = buildReportPDF<SummaryRow>({
+      title: "Group Summary Report",
+      subtitle: groupName,
+      columns,
+      rows: summaryRows,
+      emptyMessage: "No group data available.",
+    });
+    downloadPDF(`group-summary-${groupId}-${isoDate()}.pdf`, doc);
+    setExportMenuOpen(false);
+  };
+
+  const exportMembersPDF = () => {
+    const columns: PDFColumn<Member>[] = [
+      {
+        header: "Name/Email",
+        accessor: (m) => m.displayName || m.email || m.userId,
+      },
+      { header: "Role", accessor: (m) => m.role },
+      { header: "Joined At", accessor: (m) => toIsoDate(m.joinedAt) },
+      {
+        header: "Contributed",
+        accessor: (m) => ZAR.format(contributions.byMember[m.userId] ?? 0),
+      },
+    ];
+    const doc = buildReportPDF<Member>({
+      title: "Group Members Report",
+      subtitle: groupName,
+      columns,
+      rows: members,
+      emptyMessage: "No members in this group yet.",
+    });
+    downloadPDF(`members-${groupId}-${isoDate()}.pdf`, doc);
+    setExportMenuOpen(false);
+  };
+
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
@@ -256,7 +325,7 @@ export default function GroupDashboardPage() {
                 aria-haspopup="menu"
                 aria-expanded={exportMenuOpen}
               >
-                Export CSV
+                Export
               </button>
               {exportMenuOpen && (
                 <>
@@ -267,7 +336,7 @@ export default function GroupDashboardPage() {
                   />
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-lg z-20 overflow-hidden"
+                    className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-lg z-20 overflow-hidden"
                   >
                     <button
                       type="button"
@@ -275,15 +344,32 @@ export default function GroupDashboardPage() {
                       onClick={exportSummary}
                       className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
                     >
-                      Group summary
+                      Group summary (CSV)
                     </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={exportSummaryPDF}
+                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      Group summary (PDF)
+                    </button>
+                    <div className="border-t border-gray-100" />
                     <button
                       type="button"
                       role="menuitem"
                       onClick={exportMembers}
                       className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
                     >
-                      Members
+                      Members (CSV)
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={exportMembersPDF}
+                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      Members (PDF)
                     </button>
                   </div>
                 </>

@@ -5,6 +5,7 @@ import { getPayoutReportData, PayoutReportData, PayoutRecord, PayoutProjection }
 import PayoutTimelineChart from "./PayoutTimelineChart";
 import { toCSV } from "@/lib/utils/csv";
 import { downloadCSV, isoDate } from "@/lib/utils/download";
+import { buildReportPDF, downloadPDF, PDFColumn } from "@/lib/utils/pdf";
 
 interface PayoutReportProps {
   groupId: string;
@@ -89,6 +90,43 @@ export default function PayoutReport({ groupId }: PayoutReportProps) {
     downloadCSV(`upcoming-payouts-${groupId}-${isoDate()}.csv`, csv);
   };
 
+  const pastPayoutColumns: PDFColumn<PayoutRecord>[] = [
+    { header: "Date", accessor: (r) => formatDate(r.payoutDate) },
+    { header: "Member", accessor: (r) => r.memberName },
+    { header: "Amount", accessor: (r) => formatAmount(r.amount) },
+    { header: "Status", accessor: (r) => r.status },
+  ];
+
+  const upcomingColumns: PDFColumn<PayoutProjection>[] = [
+    { header: "Position", accessor: (r) => `#${r.position}` },
+    { header: "Member", accessor: (r) => r.memberName },
+    { header: "Expected Date", accessor: (r) => formatDate(r.expectedDate) },
+    { header: "Amount", accessor: (r) => formatAmount(r.amount) },
+    { header: "Status", accessor: (r) => r.status },
+  ];
+
+  const exportPastPayoutsPDF = () => {
+    const doc = buildReportPDF<PayoutRecord>({
+      title: "Past Payouts Report",
+      subtitle: `Group: ${groupId}`,
+      columns: pastPayoutColumns,
+      rows: data.pastPayouts,
+      emptyMessage: "No past payouts recorded for this group.",
+    });
+    downloadPDF(`past-payouts-${groupId}-${isoDate()}.pdf`, doc);
+  };
+
+  const exportUpcomingPDF = () => {
+    const doc = buildReportPDF<PayoutProjection>({
+      title: "Upcoming Projected Payouts",
+      subtitle: `Group: ${groupId}`,
+      columns: upcomingColumns,
+      rows: data.upcomingProjections,
+      emptyMessage: "No upcoming payouts scheduled for this group.",
+    });
+    downloadPDF(`upcoming-payouts-${groupId}-${isoDate()}.pdf`, doc);
+  };
+
   return (
     <div className="space-y-8">
       {/* Summary Cards */}
@@ -120,13 +158,22 @@ export default function PayoutReport({ groupId }: PayoutReportProps) {
             <h2 className="text-lg font-bold text-gray-900">📋 Past Payouts</h2>
             <p className="text-sm text-gray-500">Completed payouts with dates and amounts (detailed list)</p>
           </div>
-          <button
-            type="button"
-            onClick={exportPastPayouts}
-            className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-semibold whitespace-nowrap"
-          >
-            Export CSV
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={exportPastPayouts}
+              className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-semibold whitespace-nowrap"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={exportPastPayoutsPDF}
+              className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-semibold whitespace-nowrap"
+            >
+              Export PDF
+            </button>
+          </div>
         </div>
         <div className="p-6">
           {!data.hasPastPayouts ? (
@@ -171,13 +218,22 @@ export default function PayoutReport({ groupId }: PayoutReportProps) {
             <h2 className="text-lg font-bold text-gray-900">📅 Upcoming Projected Payouts</h2>
             <p className="text-sm text-gray-500">Future payouts based on current schedule (detailed list)</p>
           </div>
-          <button
-            type="button"
-            onClick={exportUpcoming}
-            className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-semibold whitespace-nowrap"
-          >
-            Export CSV
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={exportUpcoming}
+              className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-semibold whitespace-nowrap"
+            >
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={exportUpcomingPDF}
+              className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-sm font-semibold whitespace-nowrap"
+            >
+              Export PDF
+            </button>
+          </div>
         </div>
         <div className="p-6">
           {data.upcomingProjections.length === 0 ? (
