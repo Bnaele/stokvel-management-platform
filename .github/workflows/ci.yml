@@ -59,6 +59,24 @@ jobs:
           name: coverage-report
           path: coverage/
 
+      - name: Generate coverage badge JSON
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          PCT=$(node -e "const s=require('./coverage/coverage-summary.json');console.log(s.total.statements.pct)")
+          COLOR=$(node -e "const p=$PCT;console.log(p>=90?'brightgreen':p>=80?'green':p>=70?'yellowgreen':p>=60?'yellow':p>=50?'orange':'red')")
+          mkdir -p badge
+          node -e "require('fs').writeFileSync('badge/stokkings-coverage.json', JSON.stringify({schemaVersion:1,label:'coverage',message:'$PCT%',color:'$COLOR'}))"
+          cat badge/stokkings-coverage.json
+
+      - name: Publish coverage badge to gist
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: exuanbo/actions-deploy-gist@v1
+        with:
+          token: ${{ secrets.GIST_TOKEN }}
+          gist_id: ${{ secrets.COVERAGE_GIST_ID }}
+          file_path: badge/stokkings-coverage.json
+          file_type: text
+
   e2e:
     name: E2E Tests
     runs-on: ubuntu-latest

@@ -18,9 +18,25 @@ export default defineConfig({
     exclude: [
       '**/node_modules/**',
       '**/dist/**',
-      '**/tests/e2e/**', 
+      '**/tests/e2e/**',
       '**/*.spec.ts',
     ],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'json-summary'],
+      include: [
+        'src/services/**',
+        'src/repositories/**',
+        'src/validators/**',
+        'src/lib/**',
+      ],
+      exclude: [
+        '**/*.d.ts',
+        '**/*.config.*',
+        'src/lib/firebase.ts',
+        'src/lib/firebase-admin.ts',
+      ],
+    },
   },
   resolve: {
     alias: {
