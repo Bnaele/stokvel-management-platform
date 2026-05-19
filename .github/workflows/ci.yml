@@ -6,7 +6,7 @@ name: Stokkings CI/CD
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, chore/repo-polish]
   pull_request:
     branches: [main, develop]
 
