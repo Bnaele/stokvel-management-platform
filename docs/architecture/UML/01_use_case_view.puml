@@ -1,82 +1,117 @@
-@startuml UC_UseCaseView
-title Use Case View — Stokvel Application
+@startuml Use_Case_View
+title Stokvel App — Use Case View (Scenarios)
 
 left to right direction
-skinparam actorStyle awesome
 skinparam packageStyle rectangle
-
-actor "Member"                   as M
-actor "Treasurer"                as T
-actor "Admin"                    as A
-actor "Firebase\nAuth"           as FB  #LightBlue
-actor "Stripe"                   as ST  #LightGreen
-actor "Africa's Talking\n(USSD)" as AT  #LightYellow
-actor "SARB API"                 as SA  #LightGray
-
-rectangle "Authentication" {
-  usecase "UC-01 Register / Sign In\n(OAuth via Firebase)" as UC01
-  usecase "UC-02 Sign Out"                                  as UC02
-  usecase "UC-03 Edit Profile"                              as UC03
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #EAF4FB
+  BorderColor #2980B9
+  ArrowColor #2C3E50
 }
 
-rectangle "Group Management" {
-  usecase "UC-04 Create Stokvel Group"   as UC04
-  usecase "UC-05 Invite Member via USSD" as UC05
-  usecase "UC-06 Accept USSD Invitation" as UC06
+actor Member      as M
+actor Treasurer   as T
+actor Admin       as A
+actor "Stripe\n(Payment Gateway)" as S  #LightYellow
+actor "Firebase Auth\n(Identity Provider)" as F #LightGreen
+actor "SARB API\n(Market Rates)" as SARB  #LightCoral
+
+note "Admin has ALL Treasurer permissions\n+ cross-group management" as N1
+
+rectangle "Authentication" {
+  usecase "Register / Sign In\n(via Firebase)" as UC1
+  usecase "Sign Out"                           as UC2
+  usecase "Edit Profile"                       as UC3
+}
+
+rectangle "Group Management (Admin only)" {
+  usecase "Create Stokvel Group"               as UC4
+  usecase "Invite Members to Group"            as UC5
+  usecase "Manage Group Members\n(roles, removal)" as UC6
+  usecase "Manage Any Group\n(cross-group access)" as UC7
 }
 
 rectangle "Contributions" {
-  usecase "UC-07 View My Contributions"        as UC07
-  usecase "UC-08 Make Online Payment\n(Stripe)" as UC08
-  usecase "UC-09 Confirm Payment"               as UC09
-  usecase "UC-10 Flag Missed Contribution"      as UC10
+  usecase "View My Contributions"              as UC8
+  usecase "Make Online Payment\n(Stripe)"      as UC9
+  usecase "Confirm / Flag Contribution"        as UC10
 }
 
 rectangle "Meetings" {
-  usecase "UC-11 Schedule Meeting"      as UC11
-  usecase "UC-12 Record Meeting Minutes" as UC12
-  usecase "UC-13 View Meeting Details"   as UC13
+  usecase "Schedule a Meeting"                 as UC11
+  usecase "View Meeting Details"               as UC12
+  usecase "Record Meeting Minutes"             as UC13
+  usecase "Receive Meeting Notifications"      as UC14
 }
 
-rectangle "Analytics & Reporting" {
-  usecase "UC-14 View Contribution\nCompliance Report" as UC14
-  usecase "UC-15 View Payout History\n& Projections"   as UC15
-  usecase "UC-16 Export Report as CSV"                 as UC16
-  usecase "UC-17 View Savings Projections"             as UC17
-  usecase "UC-18 View SA Interest Rates\n(SARB)"       as UC18
+rectangle "Payouts" {
+  usecase "Initiate Payout Disbursement\n(Stripe)" as UC15
+  usecase "View Payout Schedule"               as UC16
 }
 
-' Member associations
-M --> UC01
-M --> UC02
-M --> UC03
-M --> UC06
-M --> UC07
-M --> UC08
-M --> UC13
+rectangle "Analytics & Reports" {
+  usecase "View Savings Projections"           as UC17
+  usecase "View Contribution\nCompliance Report" as UC18
+  usecase "View Payout History\n& Projections Report" as UC19
+  usecase "View Group Savings\nGrowth Report"  as UC20
+  usecase "Export Report as CSV"               as UC21
+  usecase "Export Report as PDF"               as UC22
+}
+
+rectangle "Market Data" {
+  usecase "View Repo & Prime\nLending Rates"   as UC23
+}
+
+' Member
+M --> UC1
+M --> UC2
+M --> UC3
+M --> UC8
+M --> UC9
+M --> UC12
+M --> UC14
 M --> UC17
-M --> UC18
+M --> UC23
 
-' Treasurer associations
-T --> UC03
-T --> UC09
+' Treasurer (own group only)
+T --> UC1
+T --> UC2
+T --> UC3
 T --> UC10
 T --> UC11
 T --> UC12
+T --> UC13
+T --> UC14
+T --> UC15
+T --> UC16
+T --> UC17
+T --> UC18
+T --> UC19
+T --> UC21
+T --> UC23
 
-' Admin associations
-A --> UC03
-A --> UC04
-A --> UC05
-A --> UC14
+' Admin (all Treasurer + management + cross-group)
+A --> UC4
+A --> UC5
+A --> UC6
+A --> UC7
+A --> UC10
+A --> UC11
+A --> UC13
 A --> UC15
-A --> UC16
+A --> UC17
+A --> UC18
+A --> UC19
+A --> UC20
+A --> UC21
+A --> UC22
+A --> UC23
 
-' External system associations
-UC01 --> FB
-UC08 --> ST
-UC05 --> AT
-UC06 --> AT
-UC18 --> SA
+' External systems
+UC1 --> F
+UC9 --> S
+UC15 --> S
+UC23 --> SARB
 
 @enduml

@@ -1,70 +1,197 @@
-@startuml title Logical View - Stokkings Platform
+@startuml Logical_View
+title Stokvel App — Logical View (Package & Class Structure)
 
-skinparam componentStyle rectangle
-skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classBackgroundColor #F0F8FF
+skinparam classBorderColor #2980B9
+skinparam packageBorderColor #2C3E50
+skinparam packageBackgroundColor #FDFEFE
+skinparam ArrowColor #2C3E50
 
-package "Frontend Layer" {
+package "Frontend (Next.js)" {
 
-  [Next.js Web Application]
-  [Dashboard UI]
-  [Analytics UI]
-  [Meetings UI]
-  [Contributions UI]
-  [Notifications UI]
+  package "Pages / App Router" {
+    class AuthPages       << (P,orchid) >> {
+      + /sign-in
+      + /sign-up
+      + /invite/[token]
+    }
+    class DashboardPages  << (P,orchid) >> {
+      + /dashboard
+      + /groups/[id]
+    }
+    class MemberPages     << (P,orchid) >> {
+      + /contributions
+      + /projections
+      + /meetings
+    }
+    class TreasurerAdminPages << (P,orchid) >> {
+      + /contributions/manage
+      + /meetings/new
+      + /meetings/[id]/minutes
+      + /payouts
+    }
+    class AdminOnlyPages  << (P,orchid) >> {
+      + /groups/new
+      + /groups/[id]/members
+      + /analytics
+    }
+  }
 
+  package "Components" {
+    class RatesBanner
+    class NotificationBell
+    class ContributionTable
+    class SavingsChart       <<Recharts>>
+    class PayoutTimeline     <<Recharts>>
+    class ComplianceChart    <<Recharts>>
+    class ProfileModal
+    class StripeCheckoutButton
+  }
+
+  package "Hooks & Context" {
+    class AuthContext       { +currentUser; +role }
+    class useNotifications
+    class useContributions
+    class useRates
+  }
 }
 
-package "Application Services" {
+package "Backend (Next.js API Routes + Azure Functions)" {
 
-  [Authentication Service]
-  [Group Management Service]
-  [Contribution Service]
-  [Analytics Service]
-  [Meeting Service]
-  [Notification Service]
-  [Reporting Service]
-  [Payment Service]
+  package "API Routes" {
+    class AuthAPI          { +POST /api/auth/session }
+    class GroupAPI         { +POST /api/groups; +GET /api/groups/[id]; +PUT /api/groups/[id] }
+    class InviteAPI        { +POST /api/invitations; +POST /api/invitations/accept }
+    class ContributionAPI  { +GET /api/contributions; +PATCH /api/contributions/[id]/status }
+    class PaymentAPI       { +POST /api/payments/checkout; +POST /api/payments/webhook }
+    class PayoutAPI        { +POST /api/payouts/initiate }
+    class MeetingAPI       { +POST /api/meetings; +PUT /api/meetings/[id]; +PATCH /api/meetings/[id]/minutes }
+    class NotificationAPI  { +GET /api/notifications; +PATCH /api/notifications/[id]/read }
+    class RatesAPI         { +GET /api/rates }
+    class AnalyticsAPI     { +GET /api/analytics/compliance; +GET /api/analytics/payouts; +GET /api/analytics/growth }
+    class ExportAPI        { +GET /api/export/csv/[report]; +GET /api/export/pdf/[report] }
+  }
 
+  package "Services" {
+    class AuthService       { +verifyFirebaseToken(); +resolveRole() }
+    class GroupService      { +createGroup(); +getGroup(); +updateGroup() }
+    class InvitationService { +createInvite(); +validateToken(); +acceptInvite() }
+    class ContributionService { +listContributions(); +confirmContribution(); +flagMissed() }
+    class PaymentService    { +createCheckoutSession(); +handleWebhook() }
+    class PayoutService     { +initiatePayout(); +getSchedule() }
+    class MeetingService    { +scheduleMeeting(); +updateMeeting(); +saveMinutes() }
+    class NotificationService { +createForGroup(); +markRead() }
+    class RatesService      { +fetchFromSARB(); +getCachedRates() }
+    class ProjectionService { +calculateProjection() }
+    class AnalyticsService  { +complianceReport(); +payoutReport(); +growthReport() }
+    class ExportService     { +toCSV(); +toPDF() }
+  }
+
+  package "Middleware" {
+    class RoleGuard {
+      +requireRole(role: "Member"|"Treasurer"|"Admin")
+      +isSameGroup(userId, groupId)
+      +isAdminCrossGroup(userId)
+    }
+  }
 }
 
-package "Firebase Platform" {
-
-  [Firebase Authentication]
-  database "Cloud Firestore"
-  [Firebase Cloud Messaging]
-  [Firebase Admin SDK]
-
+package "Domain Models (Firestore / Prisma)" {
+  class User {
+    +id: string
+    +name: string
+    +surname: string
+    +email: string
+    +phone: string
+    +firebaseUID: string
+  }
+  class Group {
+    +id: string
+    +name: string
+    +contributionAmount: number
+    +payoutFrequency: string
+    +payoutOrder: string[]
+    +createdBy: string
+  }
+  class GroupMembership {
+    +userId: string
+    +groupId: string
+    +role: "Member"|"Treasurer"|"Admin"
+    +joinedAt: DateTime
+  }
+  class Contribution {
+    +id: string
+    +userId: string
+    +groupId: string
+    +amount: number
+    +status: "pending"|"confirmed"|"missed"
+    +confirmedBy: string
+    +confirmedAt: DateTime
+    +stripePaymentId: string
+  }
+  class Payout {
+    +id: string
+    +groupId: string
+    +recipientId: string
+    +amount: number
+    +status: "scheduled"|"completed"|"failed"
+    +stripeTransferId: string
+    +scheduledAt: DateTime
+  }
+  class Meeting {
+    +id: string
+    +groupId: string
+    +scheduledAt: DateTime
+    +agenda: string
+    +minutes: string
+  }
+  class Invitation {
+    +id: string
+    +groupId: string
+    +email: string
+    +token: string
+    +status: "pending"|"accepted"|"expired"
+    +expiresAt: DateTime
+  }
+  class Notification {
+    +id: string
+    +userId: string
+    +type: string
+    +message: string
+    +read: boolean
+    +createdAt: DateTime
+  }
+  class RateCache {
+    +repoRate: number
+    +primeRate: number
+    +fetchedAt: DateTime
+  }
 }
 
-package "External APIs" {
+' Relationships
+GroupMembership "N" --> "1" User
+GroupMembership "N" --> "1" Group
+Contribution "N" --> "1" User
+Contribution "N" --> "1" Group
+Payout "N" --> "1" Group
+Payout "N" --> "1" User
+Meeting "N" --> "1" Group
+Invitation "N" --> "1" Group
+Notification "N" --> "1" User
 
-  [Stripe API]
-  [SARB API]
-  [SendGrid API]
+AuthAPI --> AuthService
+GroupAPI --> GroupService
+InviteAPI --> InvitationService
+ContributionAPI --> ContributionService
+PaymentAPI --> PaymentService
+PayoutAPI --> PayoutService
+MeetingAPI --> MeetingService
+NotificationAPI --> NotificationService
+RatesAPI --> RatesService
+AnalyticsAPI --> AnalyticsService
+ExportAPI --> ExportService
 
-}
-
-[Next.js Web Application] --> [Authentication Service]
-[Next.js Web Application] --> [Group Management Service]
-[Next.js Web Application] --> [Contribution Service]
-[Next.js Web Application] --> [Analytics Service]
-[Next.js Web Application] --> [Meeting Service]
-
-[Authentication Service] --> [Firebase Authentication]
-
-[Group Management Service] --> "Cloud Firestore"
-[Contribution Service] --> "Cloud Firestore"
-[Analytics Service] --> "Cloud Firestore"
-[Meeting Service] --> "Cloud Firestore"
-[Notification Service] --> "Cloud Firestore"
-[Reporting Service] --> "Cloud Firestore"
-
-[Notification Service] --> [Firebase Cloud Messaging]
-
-[Payment Service] --> [Stripe API]
-
-[Analytics Service] --> [SARB API]
-
-[Notification Service] --> [SendGrid API]
+RoleGuard --> GroupMembership
 
 @enduml
