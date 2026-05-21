@@ -1,70 +1,70 @@
-@startuml
-title Logical View - Stokkings Platform
+@startuml title Logical View - Stokkings Platform
 
 skinparam componentStyle rectangle
 skinparam shadowing false
 
-package "Frontend" {
+package "Frontend Layer" {
 
-  [Next.js Web App]
+  [Next.js Web Application]
   [Dashboard UI]
   [Analytics UI]
-  [Contribution UI]
-  [Meeting UI]
-  [Notification UI]
+  [Meetings UI]
+  [Contributions UI]
+  [Notifications UI]
 
 }
 
-package "Backend Services" {
+package "Application Services" {
 
   [Authentication Service]
   [Group Management Service]
   [Contribution Service]
-  [Payment Service]
   [Analytics Service]
   [Meeting Service]
   [Notification Service]
   [Reporting Service]
+  [Payment Service]
 
 }
 
 package "Firebase Platform" {
 
-  database "Cloud Firestore"
   [Firebase Authentication]
-  [Firebase Cloud Functions]
+  database "Cloud Firestore"
   [Firebase Cloud Messaging]
+  [Firebase Admin SDK]
 
 }
 
-package "External Services" {
+package "External APIs" {
 
-  [Yoco API]
+  [Stripe API]
   [SARB API]
   [SendGrid API]
 
 }
 
-[Next.js Web App] --> [Authentication Service]
-[Next.js Web App] --> [Group Management Service]
-[Next.js Web App] --> [Contribution Service]
-[Next.js Web App] --> [Analytics Service]
-[Next.js Web App] --> [Meeting Service]
+[Next.js Web Application] --> [Authentication Service]
+[Next.js Web Application] --> [Group Management Service]
+[Next.js Web Application] --> [Contribution Service]
+[Next.js Web Application] --> [Analytics Service]
+[Next.js Web Application] --> [Meeting Service]
 
 [Authentication Service] --> [Firebase Authentication]
 
 [Group Management Service] --> "Cloud Firestore"
 [Contribution Service] --> "Cloud Firestore"
-[Meeting Service] --> "Cloud Firestore"
 [Analytics Service] --> "Cloud Firestore"
+[Meeting Service] --> "Cloud Firestore"
 [Notification Service] --> "Cloud Firestore"
 [Reporting Service] --> "Cloud Firestore"
 
-[Payment Service] --> [Yoco API]
+[Notification Service] --> [Firebase Cloud Messaging]
+
+[Payment Service] --> [Stripe API]
 
 [Analytics Service] --> [SARB API]
 
-[Notification Service] --> [Firebase Cloud Messaging]
 [Notification Service] --> [SendGrid API]
 
 @enduml

@@ -1,56 +1,142 @@
-@startuml Stokkings_Complete_Development_View
-title Development View - Structural Package Map
+@startuml title Development View - Stokkings Platform
 
-package "stokkings-core (GitHub Architecture)" {
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam packageStyle rectangle
 
-    package "prisma" {
-        [schema.prisma] as Schema_Prisma
-    }
+package "Frontend Layer (Next.js)" {
 
-    package "src/components (Reusable Elements)" {
-        [NotificationBell.tsx] as UI_Bell
-        [RatesBanner.tsx] as UI_Banner
-        [ProjectionChart.tsx] as UI_Chart
-        [ProfileDropdown.tsx] as UI_Drop
-    }
+  folder "Authentication Module" {
+    [Login Page]
+    [Sign Up Page]
+    [Auth Middleware]
+  }
 
-    package "src/pages (Application Layout Routes)" {
-        [index.tsx (Welcome Portal)] as Page_Home
-        [_middleware.ts (Role Authenticator)] as Page_Mid
-        package "dashboard" {
-            [index.tsx (Main Dash)] as Page_Dash
-            [analytics.tsx (Reports Page)] as Page_Analyse
-            [members.tsx (Admin Management)] as Page_Members
-        }
-        package "invite" {
-            [[token].tsx (Registration Link)] as Page_Tokens
-        }
-    }
+  folder "Dashboard Module" {
+    [Dashboard UI]
+    [Sidebar Navigation]
+    [Header Component]
+  }
 
-    package "src/pages/api (Backend Webhooks & Routes)" {
-        [auth.ts] as API_Auth
-        [contributions.ts] as API_Contribs
-        [groups.ts] as API_Groups
-        [meetings.ts] as API_Meets
-        [rates.ts] as API_Rates
-        [exports.ts] as API_Exports
-    }
+  folder "Groups Module" {
+    [Create Group UI]
+    [Manage Members UI]
+    [Invite Members UI]
+  }
 
-    package "src/services (Logical Compute Systems)" {
-        [sarb-fetcher.ts] as Engine_SARB
-        [interest-calculator.ts] as Engine_Interest
-        [csv-pdf-builder.ts] as Engine_Docs
-    }
+  folder "Contributions Module" {
+    [Contribution List UI]
+    [Contribution Status UI]
+    [Stripe Checkout UI]
+  }
+
+  folder "Meetings Module" {
+    [Schedule Meeting UI]
+    [Meeting Minutes UI]
+    [Notifications UI]
+  }
+
+  folder "Analytics Module" {
+    [Compliance Charts]
+    [Savings Projection Charts]
+    [Payout Reports]
+    [PDF Export UI]
+    [CSV Export UI]
+  }
+
 }
 
-' Inter-dependencies Structural Analysis
-Page_Mid ..> API_Auth : Validates Session Context
-Page_Dash ..> UI_Bell : Embeds Notification Icon
-Page_Dash ..> UI_Banner : Mounts Live Rate Display
-Page_Analyse ..> UI_Chart : Renders Recharts Visuals
-UI_Chart ..> Engine_Interest : Requests Savings Computations
-API_Rates ..> Engine_SARB : Invokes SARB Endpoint Script
-API_Exports ..> Engine_Docs : Triggers Document Assembly
-Engine_SARB ..> Schema_Prisma : Updates Local Database Cache
+package "Backend Layer (Next.js API Routes)" {
+
+  component "Auth API"
+  component "Groups API"
+  component "Contributions API"
+  component "Payments API"
+  component "Meetings API"
+  component "Notifications API"
+  component "Analytics API"
+  component "Reports API"
+
+}
+
+package "Service Layer" {
+
+  [Authentication Service]
+  [Group Service]
+  [Contribution Service]
+  [Payment Service]
+  [Meeting Service]
+  [Notification Service]
+  [Analytics Service]
+  [Reporting Service]
+
+}
+
+package "Firebase Layer" {
+
+  [Firebase Authentication]
+  [Firebase Admin SDK]
+  database "Cloud Firestore"
+  [Firebase Cloud Messaging]
+
+}
+
+package "Infrastructure Layer" {
+
+  [Azure App Service]
+  [Azure Functions]
+  [GitHub Actions CI/CD]
+
+}
+
+package "External Services" {
+
+  [Stripe API]
+  [SARB API]
+  [SendGrid API]
+
+}
+
+' Frontend to Backend
+
+[Login Page] --> "Auth API"
+[Create Group UI] --> "Groups API"
+[Contribution List UI] --> "Contributions API"
+[Stripe Checkout UI] --> "Payments API"
+[Schedule Meeting UI] --> "Meetings API"
+[Compliance Charts] --> "Analytics API"
+
+' API to Services
+
+"Auth API" --> [Authentication Service]
+"Groups API" --> [Group Service]
+"Contributions API" --> [Contribution Service]
+"Payments API" --> [Payment Service]
+"Meetings API" --> [Meeting Service]
+"Notifications API" --> [Notification Service]
+"Analytics API" --> [Analytics Service]
+"Reports API" --> [Reporting Service]
+
+' Services to Firebase
+
+[Authentication Service] --> [Firebase Authentication]
+[Group Service] --> "Cloud Firestore"
+[Contribution Service] --> "Cloud Firestore"
+[Meeting Service] --> "Cloud Firestore"
+[Analytics Service] --> "Cloud Firestore"
+[Notification Service] --> "Cloud Firestore"
+
+[Notification Service] --> [Firebase Cloud Messaging]
+
+' External APIs
+
+[Payment Service] --> [Stripe API]
+[Analytics Service] --> [SARB API]
+[Notification Service] --> [SendGrid API]
+
+' Deployment
+
+[GitHub Actions CI/CD] --> [Azure App Service]
+[GitHub Actions CI/CD] --> [Azure Functions]
 
 @enduml
