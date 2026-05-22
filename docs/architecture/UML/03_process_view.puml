@@ -1,0 +1,125 @@
+@startuml Process_View
+title Stokvel App — Process View (Key Runtime Sequences)
+
+skinparam sequenceArrowThickness 2
+skinparam sequenceGroupBackgroundColor #EAF4FB
+skinparam sequenceGroupBorderColor #2980B9
+skinparam participantBackgroundColor #F0F8FF
+skinparam participantBorderColor #2980B9
+skinparam noteBackgroundColor #FFFDE7
+skinparam ArrowColor #2C3E50
+
+' ── Sequence 1: Firebase Sign-In & Role Resolution ──
+group Firebase Authentication & Role Resolution
+  actor       User
+  participant "Next.js Frontend"  as FE
+  participant "Firebase Auth"     as FA #LightGreen
+  participant "Next.js API\n/api/auth/session" as API
+  participant "Firestore"         as FS #LightBlue
+
+  User -> FE      : Click "Sign In"
+  FE   -> FA      : signInWithPopup / signInWithRedirect
+  FA  --> FE      : idToken (JWT)
+  FE   -> API     : POST /api/auth/session { idToken }
+  API  -> FA      : verifyIdToken(idToken)
+  FA  --> API     : decoded UID
+  API  -> FS      : getGroupMembership(uid)
+  FS  --> API     : role ("Member" | "Treasurer" | "Admin")
+  API --> FE      : session cookie + role
+  FE  --> User    : Redirect to Dashboard
+end
+
+|||
+
+' ── Sequence 2: Member Makes a Stripe Payment ──
+group Member — Online Contribution Payment (Stripe)
+  actor       Member
+  participant "Frontend"           as FE2
+  participant "/api/payments\n/checkout" as PAPI
+  participant "Stripe API"         as STR  #LightYellow
+  participant "Firestore"          as FS2  #LightBlue
+  participant "/api/payments\n/webhook" as WH
+
+  Member -> FE2  : Click "Pay Now"
+  FE2    -> PAPI : POST /api/payments/checkout\n{ contributionId, memberId, groupId }
+  PAPI   -> STR  : createCheckoutSession(amount, metadata)
+  STR   --> PAPI : sessionUrl
+  PAPI  --> FE2  : { url: sessionUrl }
+  FE2    -> STR  : Redirect to Stripe Checkout
+  STR   --> FE2  : Payment confirmed → redirect to /success
+  STR    -> WH   : POST webhook (payment_intent.succeeded)
+  WH     -> FS2  : updateContribution(status="confirmed",\nstripePaymentId)
+  FS2   --> WH   : OK
+  WH    --> STR  : HTTP 200
+end
+
+|||
+
+' ── Sequence 3: Treasurer Confirms a Cash Contribution ──
+group Treasurer — Confirm Contribution
+  actor       Treasurer
+  participant "Frontend"       as FE3
+  participant "/api/contributions\n/[id]/status" as CAPI
+  participant "RoleGuard"      as RG
+  participant "Firestore"      as FS3 #LightBlue
+  participant "NotificationService" as NS
+
+  Treasurer -> FE3  : Click "Confirm" on contribution
+  FE3       -> CAPI : PATCH /api/contributions/[id]/status\n{ status:"confirmed" }
+  CAPI      -> RG   : requireRole("Treasurer") +\nisSameGroup(userId, groupId)
+  RG       --> CAPI : authorised
+  CAPI      -> FS3  : updateContribution(status, confirmedBy, confirmedAt)
+  FS3      --> CAPI : OK
+  CAPI      -> NS   : (optional) notifyMember(userId, "contribution confirmed")
+  NS        -> FS3  : insertNotification
+  CAPI     --> FE3  : 200 OK
+  FE3      --> Treasurer : Status badge → "Confirmed"
+end
+
+|||
+
+' ── Sequence 4: Treasurer Initiates Payout (Stripe Transfer) ──
+group Treasurer — Initiate Payout Disbursement
+  actor       Treasurer
+  participant "Frontend"        as FE4
+  participant "/api/payouts\n/initiate" as POUT
+  participant "RoleGuard"       as RG4
+  participant "Stripe API"      as STR4 #LightYellow
+  participant "Firestore"       as FS4  #LightBlue
+
+  Treasurer -> FE4   : Click "Initiate Payout" for next member
+  FE4       -> POUT  : POST /api/payouts/initiate\n{ groupId, recipientId }
+  POUT      -> RG4   : requireRole("Treasurer") +\nisSameGroup(userId, groupId)
+  RG4      --> POUT  : authorised
+  POUT      -> FS4   : getNextPayoutSchedule(groupId)
+  FS4      --> POUT  : payoutRecord + recipientBankToken
+  POUT      -> STR4  : createTransfer(amount, destination)
+  STR4     --> POUT  : transferId
+  POUT      -> FS4   : updatePayout(status="completed", stripeTransferId)
+  POUT     --> FE4   : 200 OK
+  FE4      --> Treasurer : Payout status → "Completed"
+end
+
+|||
+
+' ── Sequence 5: Admin Cross-Group Role Change ──
+group Admin — Manage Member Role (Cross-Group)
+  actor       Admin
+  participant "Frontend"        as FE5
+  participant "/api/groups\n/[id]/members" as MAPI
+  participant "RoleGuard"       as RG5
+  participant "Firestore"       as FS5 #LightBlue
+
+  Admin -> FE5   : Select group → change member role
+  FE5   -> MAPI  : PATCH /api/groups/[id]/members/[uid]\n{ role:"Treasurer" }
+  MAPI  -> RG5   : requireRole("Admin") +\nisAdminCrossGroup(adminId)
+  RG5  --> MAPI  : authorised (any group)
+  MAPI  -> FS5   : guardLastAdmin(groupId)
+  FS5  --> MAPI  : OK (not last Admin)
+  MAPI  -> FS5   : updateMembership(role)
+  FS5  --> MAPI  : OK
+  MAPI --> FE5   : 200 OK
+  FE5  --> Admin : Role badge updated immediately
+end
+
+@enduml

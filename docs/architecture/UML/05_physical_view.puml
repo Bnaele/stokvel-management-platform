@@ -1,67 +1,132 @@
-@startuml
-title Physical View - Azure + Firebase Deployment
+@startuml Physical_Deployment_View
+title Stokvel App — Physical / Deployment View (Azure + Firebase)
 
-node "Client Device" {
+skinparam nodeBackgroundColor #EAF4FB
+skinparam nodeBorderColor #2980B9
+skinparam artifactBackgroundColor #F8F9FA
+skinparam artifactBorderColor #7F8C8D
+skinparam databaseBackgroundColor #E8F8F5
+skinparam databaseBorderColor #27AE60
+skinparam cloudBackgroundColor #FEF9E7
+skinparam cloudBorderColor #F39C12
+skinparam ArrowColor #2C3E50
+skinparam componentBackgroundColor #EAF4FB
+skinparam componentBorderColor #2980B9
+skinparam noteBackgroundColor #FFFDE7
 
-  [Browser]
-
+' ──────────────────────────────────────────────────
+node "Developer Machine" as DEV {
+  artifact "Source Code\n(Git — GitHub)"   as SRC
+  artifact "Prisma CLI\n(migrations)"      as PCLI
 }
 
-cloud "Microsoft Azure" {
+' ── Azure Cloud ──────────────────────────────────
+cloud "Microsoft Azure" as AZURE {
 
-  node "Azure App Service" {
-
-    [Next.js Frontend]
-    [Next.js API Routes]
-
+  node "Azure Static Web Apps\n(or Azure App Service)" as APPHOST {
+    artifact "Next.js App\n(SSR + App Router)"   as NEXTJS
+    artifact "API Route Handlers\n(/api/**)"      as APIROUTES
   }
 
-  node "Azure Functions" {
-
-    [Background Workers]
-    [Report Generator]
-
+  node "Azure Container Registry\n(optional — for custom image deploy)" as ACR {
+    artifact "Docker Image\n(node:20-alpine)"  as DOCKER
   }
 
-  node "Azure Storage" {
-
-    [PDF Reports]
-    [CSV Exports]
-
+  node "Azure Key Vault" as KV {
+    artifact "Secrets:\nFIREBASE_ADMIN_SDK\nSTRIPE_SECRET_KEY\nSTRIPE_WEBHOOK_SECRET\nSARB_API_KEY\nDATABASE_URL"  as SECRETS
   }
 
+  node "Azure Monitor\n+ Application Insights" as MON {
+    artifact "Logs, Metrics\n& Alerts"  as LOGS
+  }
+
+  node "Azure DevOps / GitHub Actions" as CICD {
+    artifact "CI/CD Pipeline\n(build → test → deploy)" as PIPELINE
+  }
 }
 
-cloud "Firebase Platform" {
+' ── Firebase (Google Cloud) ───────────────────────
+cloud "Google Cloud / Firebase" as FIREBASE {
 
-  [Firebase Authentication]
-  database "Cloud Firestore"
-  [Firebase Cloud Messaging]
+  node "Firebase Authentication" as FBAUTH {
+    artifact "Identity Providers:\nGoogle OAuth\nEmail / Password" as IDP
+  }
 
+  node "Firestore (NoSQL Database)" as FSDB {
+    database "Collections:\nusers\ngroups\ngroupMemberships\ncontributions\npayouts\nmeetings\ninvitations\nnotifications\nrateCaches" as COLLECTIONS
+  }
+
+  node "Firebase Admin SDK\n(used server-side in Next.js)" as FBADMIN {
+    artifact "Token verification\nFirestore writes"  as FBOPS
+  }
 }
 
-cloud "External APIs" {
-
-  [Yoco API]
-  [SARB API]
-  [SendGrid API]
-
+' ── External Third-Party Services ─────────────────
+cloud "Stripe" as STRIPE_CLOUD {
+  node "Stripe API" as STRIPEAPI {
+    artifact "Checkout Sessions\n(member payments)"   as STCHK
+    artifact "Transfers / Payouts\n(disbursements)"   as STPAY
+    artifact "Webhook Endpoint\n→ /api/payments/webhook" as STWH
+  }
 }
 
-[Browser] --> [Next.js Frontend]
+cloud "South African Reserve Bank" as SARB_CLOUD {
+  node "SARB API" as SARBAPI {
+    artifact "CurrentMarketRates\nendpoint"  as SARBEP
+  }
+}
 
-[Next.js Frontend] --> [Firebase Authentication]
+cloud "SendGrid / Resend\n(optional email)" as EMAIL_CLOUD {
+  node "Email Service" as EMAILSVC {
+    artifact "Transactional emails\n(invitations, notifications)" as EMAILART
+  }
+}
 
-[Next.js API Routes] --> "Cloud Firestore"
+' ── Client ────────────────────────────────────────
+node "User Browser\n(Member / Treasurer / Admin)" as BROWSER {
+  artifact "Next.js Client Bundle\n(React, Recharts, Stripe.js)" as CLIENT
+}
 
-[Next.js API Routes] --> [Yoco API]
+' ── Connections ──────────────────────────────────
+SRC       --> CICD       : push → trigger pipeline
+CICD      --> APPHOST    : deploy Next.js build
+APPHOST   --> KV         : fetch secrets at runtime
+NEXTJS    --> APIROUTES  : server-side calls
+APIROUTES --> FBADMIN    : verify Firebase tokens\nread/write Firestore
+FBADMIN   --> FSDB       : Firestore Admin SDK
+APIROUTES --> STRIPEAPI  : REST (payments & transfers)
+STRIPEAPI --> APIROUTES  : webhook events (HTTPS)
+APIROUTES --> SARBAPI    : fetch market rates
+APIROUTES --> EMAILSVC   : send emails (optional)
+APPHOST   --> MON        : telemetry & logs
 
-[Next.js API Routes] --> [SARB API]
+BROWSER   --> NEXTJS     : HTTPS (SSR pages)
+BROWSER   --> APIROUTES  : HTTPS (API calls)
+BROWSER   --> FBAUTH     : Firebase JS SDK (sign-in)
+BROWSER   --> STRIPEAPI  : Stripe.js (Checkout redirect)
 
-[Background Workers] --> [SendGrid API]
+FBAUTH    --> FSDB       : stores auth records
 
-[Next.js API Routes] --> [PDF Reports]
+' Notes
+note right of APPHOST
+  Next.js runs in Node.js runtime.
+  Azure Static Web Apps supports
+  Next.js hybrid rendering (SSR + static).
+  Alternatively: Azure App Service (Linux).
+end note
 
-[Next.js API Routes] --> [CSV Exports]
+note right of FSDB
+  Firestore is the primary database.
+  Prisma is configured with the Firestore
+  connector (or a Postgres DB on Azure
+  if SQL is preferred — swap connector).
+end note
+
+note bottom of STRIPEAPI
+  Admin has cross-group access to all
+  payout initiations.
+  Treasurer is scoped to their own group
+  (enforced by RoleGuard in API routes).
+end note
 
 @enduml
