@@ -160,7 +160,3 @@ This is a university project. Issues and pull requests use the templates in [.gi
 - [Pull request template](.github/pull_request_template.md)
 
 ---
-
-## Database Status
-
-Azure SQL free tier limit reached April 2026. Database auto-resumes 1 May 2026. The first user to sign up after that date becomes Admin automatically.
